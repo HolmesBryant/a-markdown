@@ -25,13 +25,20 @@ a-markdown::part(html) {
 	padding: 1rem;
 }
 
+/* Table of Contents */
+a-markdown::part(toc) {
+	display: none;
+}
+
 /* headers */
 a-markdown::part(h1) { margin: 0 0 2rem 0 }
-a-markdown::part(h2) { margin: 1.75rem 1rem }
-a-markdown::part(h3) { margin: 1.5rem 1.25rem }
-a-markdown::part(h4) { margin: 1.25rem 1.5rem }
-a-markdown::part(h5) { margin: 1rem 2rem }
-a-markdown::part(h6) { margin: 0 2.25rem }
+
+a-markdown::part(h2),
+a-markdown::part(h3),
+a-markdown::part(h4),
+a-markdown::part(h5),
+a-markdown::part(h6)
+{ margin: 1rem }
 
 /* bold */
 a-markdown::part(strong) {}

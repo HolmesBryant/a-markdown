@@ -222,27 +222,64 @@ Checkboxes are rendered as disabled HTML inputs for visual representation only.
 
 ---
 
+## Styling with CSS
+
+A-Markdown instances can be styled using css stylesheeets. There is a sample (a-markdown.css) stylesheet in the `dist` folder to get your started. Even if you don't want to customize the styling, including a-markdown.css in your project will make the result look better.
+
+### Hiding parts
+
+You can prevent a-markdown from redering parts of the Markdown by enclosing the block in a `<nav>` element with a `part` attribute. Then in css, target the `part`.
+
+**Note:** Theoretically you could use any HTML element. Popular Markdown sanitizers, like GitHub's README sanitizer, strip `<nav>` elements and `part` attributes when they render the markdown. This means the content inside your block will render normally when not being processed by `<a-markdown>`.
+
+For example, if you have a README.md file with a table of contents in a GitHub repo and you also want to display the README (using `<a-markdown>`) in a demo page and do not want to include the table of contents for whatever reason:
+
+The CSS:
+```html
+a-markdown::part(toc) { display: none }
+```
+
+The Markdown:
+
+```
+# My Awesome App
+
+<nav part="toc">
+
+  ## Table of Contents
+
+  ....
+
+</nav>
+```
+
 ## Syntax Highlighting
 
 If you have code blocks in your Markdown and you want syntax highlighting, add the `highlight` attribute. `<a-markdown highlight>...</a-markdown>`
+
+**Note:** A-Markdown looks for code blocks defined with three (3) backticks followed by the type of code.
 
 The module contains a default color palette and also syntax definitions for html, css, javascript, php and python. If your code is something else you may need to create a custom syntax definition file (see the section on **Custom Syntax Definitions**.
 
 ### Using the default color palette
 
-> &lt;a-markdown highlight>
->  &grave;``
->    &lt;div>some html&lt;/div>
->  &grave;``
-> &lt;/a-markdown>
+```html
+<a-markdown highlight>
+  &grave;``html
+    <div>some html</div>
+  &grave;``
+</a-markdown>
+```
 
 ### Highlighting Javascript
 
-> &lt;a-markdown highlight>
->   &grave;``javascript
->   function foo() { return 'foo'; }
->   &grave;``
-> &lt;/a-markdown>
+```html
+<a-markdown highlight>
+  &grave;``
+    function foo() { return 'foo'; }
+  &grave;``
+</a-markdown>
+```
 
 ### Custom Color Palettes
 
