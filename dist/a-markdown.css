@@ -1,119 +1,169 @@
-/* @version 2 */
+/* @version 2.1 */
 
+/*
+ * ============================================================================
+ * 1. CSS Custom Properties (inherit into <a-markdown>'s Shadow DOM)
+ * ============================================================================
+ * Set these on `a-markdown` (or a specific instance/class) to customize colors,
+ * spacing, indentation, and tab size.
+ */
 a-markdown {
-	--blockquote-border: silver;
-	--checkbox-background: white;
-	--code-background: gainsboro;
-  --text-color: black;
-  --block-pad: .5rem;
+  /* Colors */
+  --blockquote-border: silver;
+  --checkbox-background: white;
+  --code-background: gainsboro;
   --link-color: dodgerblue;
-  --list-indent: 1.5rem;
-  --block-tab-size: 2;
+  --table-border: silver;
+  --text-color: black;
+
+  /* Indentation & tab sizing */
+  --blockquote-indent: 1.5rem; /* outer left margin of blockquotes */
+  --blockquote-pad: .75rem;    /* space between blockquote border and text */
+  --code-pad: 1rem;            /* inner left/bottom padding of code blocks */
+  --list-indent: 1.5rem;       /* indentation for each nested list level */
+  --tab-size: 2;               /* width of literal \t characters (code blocks & blockquotes) */
 }
 
+/*
+ * Variables set on `a-markdown` override `:host` defaults inside the shadow DOM,
+ * so include a dark-mode block here too if you override colors above.
+ */
 @media (prefers-color-scheme: dark) {
-	a-markdown {
-		--blockquote-border: linen;
-		--code-background: rgb(20,20,20);
-		--checkbox-background: rgb(20,20,20);
-		--text-color: white;
-	}
+  a-markdown {
+    --blockquote-border: linen;
+    --checkbox-background: rgb(20, 20, 20);
+    --code-background: rgb(20, 20, 20);
+    --table-border: rgb(80, 80, 80);
+    --text-color: white;
+  }
 }
 
-/* container that holds all the converted html */
+/*
+ * ============================================================================
+ * 2. Shadow Parts (::part)
+ * ============================================================================
+ * Style internal rendered elements from light DOM using `a-markdown::part(...)`.
+ */
+
+/* Outer container holding all rendered HTML */
 a-markdown::part(html) {
-	padding: 1rem;
+  padding: 1rem;
 }
 
-/* Table of Contents */
-a-markdown::part(toc) {
-	display: none;
-}
-
-/* headers */
-a-markdown::part(h1) { margin: 0 0 2rem 0 }
+/* Headers */
+a-markdown::part(h1) { margin: 0 0 2rem 0; }
 
 a-markdown::part(h2),
 a-markdown::part(h3),
 a-markdown::part(h4),
 a-markdown::part(h5),
-a-markdown::part(h6)
-{ margin: 1rem }
+a-markdown::part(h6) {
+  margin: 1rem 0;
+}
 
-/* bold */
+/* Inline emphasis */
 a-markdown::part(strong) {}
+a-markdown::part(em) {}
 
-/* italic */
-a-markdown::part(em){}
+/* Links */
+a-markdown::part(link) {
+  color: var(--link-color);
+}
 
-/* lists */
-a-markdown::part(ol) {}
-a-markdown::part(ul) {}
-a-markdown::part(li){}
+/* Images */
+a-markdown::part(img) {
+  max-height: 150px;
+}
+
+/*
+ * Blockquotes
+ * - Use `margin-left` (or --blockquote-indent) to indent the whole quote box.
+ * - Use `padding-left` (or --blockquote-pad) for space between border & text.
+ * - `tab-size` can also be overridden specifically for blockquotes here.
+ */
+a-markdown::part(blockquote) {
+  border-left: 4px solid var(--blockquote-border);
+  margin-left: var(--blockquote-indent);
+  padding-left: var(--blockquote-pad);
+}
+
+/*
+ * Lists
+ * - Nested list indentation is controlled by `--list-indent` above.
+ * - Use ::part(ul) / ::part(ol) to indent top-level lists.
+ * - Target all items with ::part(li), or distinguish them with ::part(ol-li) / ::part(ul-li).
+ */
+a-markdown::part(ol),
+a-markdown::part(ul) {
+  padding-left: 0;
+}
+
+a-markdown::part(li) {}
 a-markdown::part(ol-li) {}
 a-markdown::part(ul-li) {}
 
-/* links */
-a-markdown::part(link) {
-	color: var(--link-color);
-}
-
-/* blockquotes */
-a-markdown::part(blockquote) {
-  border-left: 4px solid var(--blockquote-border);
-  padding-left: var(--block-pad);
-  white-space: pre-wrap;
-}
-
-/* code */
 /*
-When you add a suffix to triple backticks (```foo)
-you can then target all "foo" code blocks with ::part(lang-foo).
-This works with any suffix.
-*/
-a-markdown::part(code) {}
-a-markdown::part(pre) {
-	border-radius: .5rem;
-	padding: 0 0 1rem 1rem;
+ * Code (inline & fenced blocks)
+ * - Adjust `--tab-size` above, or set `tab-size` directly on `::part(pre)`
+ *   to control how wide literal tabs (\t) render inside code blocks.
+ * - Any fenced language suffix (e.g. ```js) exposes `::part(lang-<suffix>)`.
+ */
+a-markdown::part(code) {
+  border-radius: 3px;
 }
-a-markdown::part(pre code) {}
+
+a-markdown::part(pre) {
+  border-radius: 5px;
+}
+
 a-markdown::part(lang-html) {}
 a-markdown::part(lang-css) {}
+a-markdown::part(lang-js) {}
 a-markdown::part(lang-javascript) {}
 a-markdown::part(lang-php) {}
 a-markdown::part(lang-python) {}
 
-/* link */
-a-markdown::part(a) {}
-
-/* image */
-a-markdown::part(img) {
-	max-height: 150px;
+/*
+ * Tables
+ */
+a-markdown::part(table) {
+  width: 100%;
 }
 
-/* checkboxes */
+a-markdown::part(thead) {}
+a-markdown::part(tbody) {}
+a-markdown::part(tr) {}
+
+a-markdown::part(th) {
+  font-weight: bold;
+}
+
+a-markdown::part(td) {}
+
+/*
+ * Checkboxes (task list items: - [ ] / - [x])
+ */
 a-markdown::part(checkbox) {
-	appearance: none;
-	background: var(--checkbox-background);
-	border-radius: 2px;
-	color: var(--text-color)
-	display: inline-block;
-	height: 2rem;
-	position: relative;
-	width: 2rem;
-	vertical-align: middle;
+  appearance: none;
+  background: var(--checkbox-background);
+  border: 1px solid var(--blockquote-border);
+  border-radius: 2px;
+  color: var(--text-color);
+  display: inline-block;
+  height: 1.25rem;
+  position: relative;
+  vertical-align: middle;
+  width: 1.25rem;
 }
 
 a-markdown::part(checkbox checked)::after {
-	align-items: center;
-	content: "✓";
-	display: flex;
-	font-size: 2rem;
-	justify-content: center;
-	position: absolute;
-	font-weight: bold;
-	height: 100%;
-	text-shadow: -2px 0px 1px;
-	width: 100%;
+  align-items: center;
+  content: "✓";
+  display: flex;
+  font-size: 1.1rem;
+  font-weight: bold;
+  height: 100%;
+  justify-content: center;
+  position: absolute;
+  width: 100%;
 }
-

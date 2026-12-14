@@ -1,19 +1,11 @@
 # Example B
 
-<nav part="toc">
-
-	## Table of Contents
-
-	....
-
-</nav>
-
 `<script> alert("inline javascript")</script>`
 
 `<p>Inline HTML</p>`
 
 ```
-<script> alert("inline javascript")</script>
+<script> alert("Foo!")</script>
 ```
 
 ```html

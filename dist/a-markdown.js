@@ -1,8 +1,9 @@
 /**
- * @file src/a-markdown.js
+ * @file a-markdown.js
+ * A custom element that renders Markdown syntax as HTML.
  * @author Holmes Bryant <https://github.com/HolmesBryant>
  * @license GPL-3.0
- * @version 2.0
+ * @version 2.1
  */
 
 /**
@@ -515,10 +516,10 @@ var PYTHONDefs = {
 };
 
 /**
- * @file src/Highlighter.js
+ * @file Highlighter.js
  * @author Holmes Bryant <https://github.com/HolmesBryant>
  * @license GPL-3.0
- * @version 2.5
+ * @version 2.6
  */
 
 
@@ -529,18 +530,33 @@ var PYTHONDefs = {
 const syntaxCache = new Map();
 
 /**
+ * Bundled syntax definitions keyed by lowercase language identifier.
+ * @type {Map<string, Object>}
+ */
+const bundledSyntaxes = new Map([
+  ['css', CSSDefs],
+  ['html', HTMLDefs],
+  ['javascript', JAVASCRIPTDefs],
+  ['js', JAVASCRIPTDefs],
+  ['php', PHPDefs],
+  ['py', PYTHONDefs],
+  ['python', PYTHONDefs],
+]);
+
+/**
  * Manages syntax highlighting using the CSS Custom Highlight API.
  * @class Highlighter
  */
 class Highlighter {
-  /** @private */ #syntax = null;
   /** @private */ #defs = {};
+  /** @private */ #element;
   /** @private */ #id;
+  /** @private */ #latestRequestId = 0;
+  /** @private */ #override = false;
   /** @private */ #palette;
   /** @private */ #style;
-  /** @private */ #element;
+  /** @private */ #syntax = null;
   /** @private */ #textNode;
-  /** @private */ #latestRequestId = 0;
 
   /**
    * Default regular expressions for syntax tokens.
@@ -585,12 +601,13 @@ class Highlighter {
    * @param {string} [id] - A unique identifier for the highlighter instance.
    * @throws {Error} If the passed element is not an HTMLElement.
    */
-  constructor(element, syntax, palette, id) {
+  constructor(element, syntax, palette, id, override) {
     if (!(element instanceof HTMLElement)) {
       throw new Error("Element passed to Highlighter must be an HTML element");
     }
     this.#element = element;
     this.#syntax = syntax;
+    this.#override = Boolean(override);
     this.setPalette(palette);
     this.#id = id || Math.random().toString(36).substring(2, 9);
 
@@ -768,54 +785,38 @@ class Highlighter {
   }
 
   /**
-   * Retrieves syntax definitions, loading them dynamically if necessary.
+   * Retrieves syntax definitions, loading them dynamically if a file path is given.
    *
    * @private
-   * @param {string|Object} syntax - The syntax identifier or definition object.
+   * @param {string|Object} syntax - The syntax identifier, file path, or definition object.
    * @returns {Promise<Object>} The syntax definition object.
    */
   async #getSyntaxDefs(syntax) {
     if (!syntax) return this.#defaultSyntaxDefs;
-
-    if (syntaxCache.has(syntax)) {
-      return syntaxCache.get(syntax);
-    }
 
     if (typeof syntax === "object") {
       syntaxCache.set("custom", syntax);
       return syntax;
     }
 
-    let def;
+    const key = syntax.trim();
 
-    switch (syntax) {
-      case 'css':
-        def = CSSDefs;
-        break;
-      case 'html':
-        def = HTMLDefs;
-        break;
-      case 'javascript':
-      case 'js':
-        def = JAVASCRIPTDefs;
-        break;
-      case 'php':
-        def = PHPDefs;
-        break;
-      case 'python':
-        def = PYTHONDefs;
-        break;
+    if (!this.#override) {
+      const bundled = bundledSyntaxes.get(key.toLowerCase());
+      if (bundled) return bundled;
     }
 
-    if (def) return def;
+    let url = key;
+    if (!/^(https?:|\.|\/)/.test(key)) url = `./syntax.${key}.js`;
 
-    let url = syntax;
-    if (!/^(http|\.|\/)/.test(syntax)) url = `./syntax.${syntax}.js`;
+    if (syntaxCache.has(url)) {
+      return syntaxCache.get(url);
+    }
 
     try {
       const module = await import(url);
       const defs = module.default;
-      syntaxCache.set(syntax, defs);
+      syntaxCache.set(url, defs);
       return defs;
     } catch (error) {
       console.warn(`Could not load syntax file: ${url}. Reverting to default.`, error);
@@ -850,13 +851,14 @@ class Highlighter {
 }
 
 const sheet = new CSSStyleSheet();
-          sheet.replaceSync(":host { --code-background: white; --text-color: black; --blockquote-pad: 1rem; --list-indent: 1.5rem; --block-tab-size: 4; color: var(--text-color); display: block; overflow: auto; tab-size: var(--block-tab-size); white-space: wrap;}blockquote { white-space: pre-wrap }code { background: var(--code-background); padding: 0 5px;}ol, ul { list-style-position: inside; padding: 0;}ol ol, ul ul { margin-left: var(--list-indent) }pre { background: var(--code-background); overflow: auto; padding: 0 0 var(--blockquote-pad) var(--blockquote-pad);}#container { overflow: auto; padding: 0 1rem;}@media (prefers-color-scheme: dark) { :host { --code-background: rgb(20,20,20); --text-color: white; }}");
+          sheet.replaceSync("/* @version 2.1 */:host { /* Colors */ --blockquote-border: silver; --code-background: white; --table-border: silver; --text-color: black; /* Indentation, padding, and tab sizing */ --blockquote-indent: 1.5rem; --blockquote-pad: 1rem; --code-pad: 1rem; --list-indent: 1.5rem; --tab-size: 2; color: var(--text-color); display: block; overflow: auto; tab-size: var(--tab-size); white-space: normal;}#container { overflow: auto; padding: 0 1rem;}blockquote { margin-left: var(--blockquote-indent); padding-left: var(--blockquote-pad); white-space: pre-wrap;}code { background: var(--code-background); padding: 0 5px;}pre { background: var(--code-background); overflow: auto; padding: 5px;}ol, ul { list-style-position: inside; padding: 0;}ol ol, ol ul, ul ol, ul ul { margin-left: var(--list-indent);}table { border-collapse: collapse; margin: 1rem 0;}th, td { border: 1px solid var(--table-border); padding: .25rem .5rem;}@media (prefers-color-scheme: dark) { :host { --blockquote-border: linen; --code-background: rgb(20, 20, 20); --table-border: rgb(80, 80, 80); --text-color: white; }}");
 
 /**
- * @file src/a-markdown.js
+ * @file a-markdown.js
+ * A custom element that converts Markdown syntax to HTML.
  * @author Holmes Bryant <https://github.com/HolmesBryant>
  * @license GPL-3.0
- * @version 2.0
+ * @version 2.1
  */
 
 
@@ -885,6 +887,13 @@ class AMarkdown extends HTMLElement {
    * @private
    */
   #highlight = false;
+
+  /**
+   * Flag indicating whether custom syntax files should override bundled definitions.
+   * @type {boolean}
+   * @private
+   */
+  #override = false;
 
   #palette = 'default';
 
@@ -947,6 +956,7 @@ class AMarkdown extends HTMLElement {
     'debug',
     'file',
     'highlight',
+    'override',
     'palette'
   ]
 
@@ -959,15 +969,16 @@ class AMarkdown extends HTMLElement {
     boldAsterisk: /\*{2}([^*]+)\*{2}/g,
     boldUnderscore: /__([^*]+)__/g,
     checkbox: /\[([ xX]?)\]\s+(.*)$/,
-    codeBlock: /^```([a-z0-9-]*)$/i,
+    codeBlock: /^(`{3,}|~{3,})\s*([^\s`"']*)([^`]*)$/i,
     header: /^(#{1,6})\s+(.*)$/,
     horizontalRule: /^(\r?\n|^)([*_-]{3,})(\r?\n|$)/,
-    image: /!\[([^\]]*)\]\(([^)]+)\)/g,
-    inlineCode: /`([^`]+)`/g,
+    image: /!\[([^\]]*)\]\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g,
+    inlineCode: /(?<!`)(`+)([\s\S]+?)\1(?!`)/g,
     italicAsterisk: /(^|\s+)\*([^*]+)\*/g,
     italicUnderscore: /(^|\s+)_([^_]+)_/g,
-    link: /\[([^\]]*)\]\(([^)]+)\)/g,
+    link: /\[([^\]]*)\]\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g,
     list: /^(\s*)([-*+]|\d+\.)\s+(.*)/,
+    tableSeparator: /^:?-{1,}:?$/,
     trim: /^\s+/,
   }
 
@@ -1000,6 +1011,7 @@ class AMarkdown extends HTMLElement {
     case 'debug':
       this.debug = this.hasAttribute('debug');
       break;
+
     case 'file':
       this.#file = (newval) ? newval : null;
       if (this.#connected) {
@@ -1025,11 +1037,16 @@ class AMarkdown extends HTMLElement {
     case 'highlight':
       this.#highlight = this.hasAttribute('highlight');
       if (this.#connected) {
-        if (this.#highlight) {
-          this.#highlightCode();
-        } else {
-          this.#destroyHighlights();
-        }
+        if (this.#highlight) this.#highlightCode();
+        else this.#destroyHighlights();
+      }
+      break;
+
+    case 'override':
+      this.#override = this.hasAttribute('override');
+      if (this.#connected && this.#highlight) {
+        this.#destroyHighlights();
+        this.#highlightCode();
       }
       break;
 
@@ -1051,8 +1068,12 @@ class AMarkdown extends HTMLElement {
     this.#slot.addEventListener('slotchange', event => {
       let markdown;
       if (this.children[0]?.localName === 'textarea') {
-        markdown = this.children[0].innerHTML;
-        if (!this.#file) this.#noescape = true;
+        if (this.children[0].innerHTML) {
+          markdown = this.children[0].innerHTML;
+          if (!this.#file) this.#noescape = true;
+        } else {
+          markdown = this.children[0].value;
+        }
       } else {
         markdown = this.innerHTML;
       }
@@ -1069,9 +1090,9 @@ class AMarkdown extends HTMLElement {
   disconnectedCallback() {
     this.#destroyHighlights();
 
-    if (this.abortController) {
-      this.abortController.abort();
-      this.abortController = null;
+    if (this.#abortController) {
+      this.#abortController.abort();
+      this.#abortController = null;
     }
   }
 
@@ -1084,29 +1105,71 @@ class AMarkdown extends HTMLElement {
    */
   parse(markdown) {
     if (!markdown) return '';
-    const leadingSpaces = markdown.match(AMarkdown.rex.trim) || 0;
+    const leadingSpaces = markdown.match(AMarkdown.rex.trim);
     markdown = markdown.trim();
 
     const lines = markdown.split('\n');
     const state = {
       inBlockquote: false,
+      inBlockquoteCode: false,
       inCodeBlock: false,
+      codeFence: '',
+      blockquoteCodeFence: '',
       listStack: [],
       buffer: []
     };
 
     if (
-      lines[0].match(AMarkdown.rex.list) ||
-      lines[0].match(AMarkdown.rex.codeBlock)
+      leadingSpaces &&
+      (lines[0].match(AMarkdown.rex.list) ||
+      lines[0].match(AMarkdown.rex.codeBlock))
     ) {
       lines[0] = (leadingSpaces[0] + lines[0]).replace(/\n/g, '');
     }
 
-    lines.forEach( (line, index) => {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const trimmed = line.trim();
+
+      if (!state.inCodeBlock && !(state.inBlockquote && AMarkdown.rex.blockquote.test(trimmed))) {
+        const isBlockStart =
+          trimmed === '' ||
+          AMarkdown.rex.codeBlock.test(trimmed) ||
+          AMarkdown.rex.blockquote.test(trimmed) ||
+          AMarkdown.rex.list.test(line) ||
+          AMarkdown.rex.header.test(trimmed) ||
+          AMarkdown.rex.horizontalRule.test(trimmed);
+
+        if (!isBlockStart) {
+          this.#closeOpenBlockquote(state);
+          this.#closeOpenLists(state);
+
+          const tableEnd = this.#handleTables(lines, i, state);
+          if (tableEnd !== -1) {
+            i = tableEnd;
+            continue;
+          }
+
+          if (this.#hasUnclosedBacktick(line)) {
+            const inlineEnd = this.#handleMultiLineInlineCode(lines, i, state);
+            if (inlineEnd !== -1) {
+              i = inlineEnd;
+              continue;
+            }
+          }
+        }
+      }
+
       this.#routeLine(line, state);
-    });
+    }
 
     this.#closeOpenLists(state);
+    if (state.inCodeBlock) {
+      state.buffer.push('</pre>');
+      state.inCodeBlock = false;
+      state.codeFence = '';
+    }
+    this.#closeOpenBlockquote(state);
     return state.buffer.join('\n');
   }
 
@@ -1120,6 +1183,7 @@ class AMarkdown extends HTMLElement {
     this.#container.innerHTML = html;
     if (this.#highlight) this.#highlightCode();
     this.#trim = 0;
+    this.#noescape = false;
   }
 
   // --- Private Methods ---
@@ -1132,6 +1196,25 @@ class AMarkdown extends HTMLElement {
   #addCodeLine(line, state) {
     line = line.slice(this.#trim);
     state.buffer.push(this.#escapeHTML(line));
+  }
+
+  /**
+   * Closes an open blockquote (and any nested blockquote code block).
+   * @param {Object} state - The current parsing state object.
+   */
+  #closeOpenBlockquote(state) {
+    if (!state.inBlockquote) return;
+    if (state.inBlockquoteCode) {
+      state.buffer.push('</pre>');
+      state.inBlockquoteCode = false;
+      state.blockquoteCodeFence = '';
+    }
+    if (state.buffer.length > 0) {
+      state.buffer[state.buffer.length - 1] += '</blockquote>';
+    } else {
+      state.buffer.push('</blockquote>');
+    }
+    state.inBlockquote = false;
   }
 
   /**
@@ -1175,7 +1258,7 @@ class AMarkdown extends HTMLElement {
       '"': '&quot;',
       "'": '&#39;'
     };
-    return text.replace(/[&<>"']|\\<|\\>/g, match => map[match]);
+    return text.replace(/[&<>"']/g, match => map[match]);
   }
 
   /**
@@ -1244,30 +1327,58 @@ class AMarkdown extends HTMLElement {
 
   #getSyntax(codeBlock) {
     const cssClass = [...codeBlock.classList].find(item => item.startsWith('lang-'));
-    return (cssClass) ? cssClass.split('-')[1] : null;
+    return cssClass ? cssClass.slice(5) : null;
   }
 
   /**
    * Parses and wraps blockquote elements.
    * @param {string} line - The current line being processed.
    * @param {Object} state - The current parsing state object.
-   * @returns {boolean} True if a blockquote was started or ended, false otherwise.
+   * @returns {boolean} True if a blockquote was started or continued, false otherwise.
    */
   #handleBlockquotes(line, state) {
     const working = line.trim();
     const match = working.match(AMarkdown.rex.blockquote);
 
-    if (match && !state.inBlockquote) {
-      state.buffer.push('<blockquote part="blockquote">' + match[2]);
+    if (match) {
+      const prefix = !state.inBlockquote ? '<blockquote part="blockquote">' : '';
       state.inBlockquote = true;
+      const content = match[2];
+      const codeMatch = content.trim().match(AMarkdown.rex.codeBlock);
+
+      if (codeMatch && !(codeMatch[1][0] === '`' && codeMatch[3].includes('`'))) {
+        if (state.inBlockquoteCode) {
+          const isClosing =
+            codeMatch[1][0] === state.blockquoteCodeFence[0] &&
+            codeMatch[1].length >= state.blockquoteCodeFence.length &&
+            codeMatch[2] === '' &&
+            codeMatch[3].trim() === '';
+          if (isClosing) {
+            state.buffer.push('</pre>');
+            state.inBlockquoteCode = false;
+            state.blockquoteCodeFence = '';
+            return true;
+          }
+        } else {
+          const lang = codeMatch[2] ? `lang-${codeMatch[2]}` : '';
+          const cls = lang ? ` class="${lang}"` : '';
+          const part = lang ? `pre ${lang}` : 'pre';
+          state.buffer.push(`${prefix}<pre${cls} part="${part}">`);
+          state.inBlockquoteCode = true;
+          state.blockquoteCodeFence = codeMatch[1];
+          return true;
+        }
+      }
+
+      if (state.inBlockquoteCode) {
+        state.buffer.push(prefix + this.#escapeHTML(content));
+      } else {
+        state.buffer.push(prefix + this.#routeInlineElements(content, state));
+      }
       return true;
-    } else if (!match && state.inBlockquote) {
-      state.buffer.push('</blockquote>');
-      state.inBlockquote = false;
+    } else if (state.inBlockquote) {
+      this.#closeOpenBlockquote(state);
       return false;
-    } else if (match) {
-      state.buffer.push(match[2]);
-      return true;
     }
   }
 
@@ -1281,17 +1392,30 @@ class AMarkdown extends HTMLElement {
     const working = line.trim();
     const match = working.match(AMarkdown.rex.codeBlock);
     if (!match) return false;
+    if (match[1][0] === '`' && match[3].includes('`')) return false;
 
     if (state.inCodeBlock) {
-      state.buffer.push('</code></pre>');
+      const isClosing =
+        match[1][0] === state.codeFence[0] &&
+        match[1].length >= state.codeFence.length &&
+        match[2] === '' &&
+        match[3].trim() === '';
+      if (!isClosing) return false;
+
+      state.buffer.push('</pre>');
       state.inCodeBlock = false;
+      state.codeFence = '';
     } else {
+      this.#closeOpenBlockquote(state);
       this.#closeOpenLists(state);
       const spaces = line.match(AMarkdown.rex.trim);
       if (spaces) this.#trim = spaces[0].length;
-      const lang = match[1] ? `lang-${match[1]}` : '';
-      state.buffer.push(`<pre part="pre"><code class="${lang}" part="pre code ${lang}">`);
+      const lang = match[2] ? `lang-${match[2]}` : '';
+      const cls = lang ? ` class="${lang}"` : '';
+      const part = lang ? `pre ${lang}` : 'pre';
+      state.buffer.push(`<pre${cls} part="${part}">`);
       state.inCodeBlock = true;
+      state.codeFence = match[1];
     }
     return true;
   }
@@ -1321,6 +1445,29 @@ class AMarkdown extends HTMLElement {
   }
 
   /**
+   * Merges consecutive paragraph lines when an inline code span crosses line breaks.
+   * @param {Array<string>} lines - All lines of the markdown document.
+   * @param {number} startIndex - The index of the line with an unclosed backtick.
+   * @param {Object} state - The current parsing state object.
+   * @returns {number} The index of the last consumed line, or -1 if unclosed before a block break.
+   */
+  #handleMultiLineInlineCode(lines, startIndex, state) {
+    let combined = lines[startIndex];
+    for (let j = startIndex + 1; j < lines.length; j++) {
+      const nextTrimmed = lines[j].trim();
+      if (nextTrimmed === '' || AMarkdown.rex.codeBlock.test(nextTrimmed)) {
+        break;
+      }
+      combined += '\n' + lines[j];
+      if (!this.#hasUnclosedBacktick(combined)) {
+        this.#handleParagraphs(combined, state);
+        return j;
+      }
+    }
+    return -1;
+  }
+
+  /**
    * Wraps lines of standard text.
    *
    * @param {string} line - The current line being processed.
@@ -1333,20 +1480,114 @@ class AMarkdown extends HTMLElement {
   }
 
   /**
-   * Finds all code blocks in the container and applies highlighting.
-   * @param {string} line - The current line being processed.
+   * Parses Markdown tables (GFM style) with optional column alignment.
+   * @param {Array<string>} lines - All lines of the markdown document.
+   * @param {number} startIndex - The index of the potential header row.
    * @param {Object} state - The current parsing state object.
+   * @returns {number} The index of the last consumed line, or -1 if no table was found.
+   */
+  #handleTables(lines, startIndex, state) {
+    if (startIndex + 1 >= lines.length) return -1;
+
+    const headerLine = lines[startIndex];
+    const separatorLine = lines[startIndex + 1];
+
+    if (!headerLine.includes('|') || !separatorLine.includes('|')) return -1;
+
+    const headerCells = this.#splitTableRow(headerLine);
+    const separatorCells = this.#splitTableRow(separatorLine);
+
+    if (
+      headerCells.length === 0 ||
+      headerCells.length !== separatorCells.length ||
+      !separatorCells.every(cell => AMarkdown.rex.tableSeparator.test(cell))
+    ) {
+      return -1;
+    }
+
+    const alignments = separatorCells.map(cell => {
+      const left = cell.startsWith(':');
+      const right = cell.endsWith(':');
+      if (left && right) return 'center';
+      if (left) return 'left';
+      if (right) return 'right';
+      return null;
+    });
+
+    const colCount = headerCells.length;
+    state.buffer.push('<table part="table">');
+    state.buffer.push('<thead part="thead">');
+    state.buffer.push('<tr part="tr">');
+    headerCells.forEach((cell, idx) => {
+      const align = alignments[idx] ? ` style="text-align: ${alignments[idx]}"` : '';
+      state.buffer.push(`<th part="th"${align}>${this.#routeInlineElements(cell, state)}</th>`);
+    });
+    state.buffer.push('</tr>');
+    state.buffer.push('</thead>');
+
+    let lastIndex = startIndex + 1;
+    const bodyRows = [];
+
+    for (let j = startIndex + 2; j < lines.length; j++) {
+      const rowLine = lines[j];
+      const trimmed = rowLine.trim();
+      if (
+        trimmed === '' ||
+        !rowLine.includes('|') ||
+        AMarkdown.rex.codeBlock.test(trimmed) ||
+        AMarkdown.rex.header.test(trimmed) ||
+        AMarkdown.rex.blockquote.test(trimmed) ||
+        AMarkdown.rex.horizontalRule.test(trimmed) ||
+        AMarkdown.rex.list.test(rowLine)
+      ) {
+        break;
+      }
+      bodyRows.push(this.#splitTableRow(rowLine));
+      lastIndex = j;
+    }
+
+    if (bodyRows.length > 0) {
+      state.buffer.push('<tbody part="tbody">');
+      for (const cells of bodyRows) {
+        state.buffer.push('<tr part="tr">');
+        for (let c = 0; c < colCount; c++) {
+          const align = alignments[c] ? ` style="text-align: ${alignments[c]}"` : '';
+          const cellContent = this.#routeInlineElements(cells[c] ?? '', state);
+          state.buffer.push(`<td part="td"${align}>${cellContent}</td>`);
+        }
+        state.buffer.push('</tr>');
+      }
+      state.buffer.push('</tbody>');
+    }
+
+    state.buffer.push('</table>');
+    return lastIndex;
+  }
+
+  /**
+   * Checks whether text contains an unclosed backtick outside matched inline code spans.
+   * @param {string} text - The text to inspect.
+   * @returns {boolean} True if an unclosed backtick remains.
+   */
+  #hasUnclosedBacktick(text) {
+    return text.replace(AMarkdown.rex.inlineCode, '').includes('`');
+  }
+
+  /**
+   * Finds all code blocks in the container and applies highlighting.
    * @returns {void}
    */
   async #highlightCode() {
-    const codeBlocks = this.#container.querySelectorAll('pre[part="pre"] code');
+    // const codeBlocks = this.#container.querySelectorAll('pre[part="pre"] code');
+    const codeBlocks = this.#container.querySelectorAll('pre[part~="pre"]');
     if (!codeBlocks.length) return;
 
     const palette = await this.#getPalette(this.#palette);
 
     for (const block of codeBlocks) {
       const syntax = this.#getSyntax(block);
-      const highlighter = new Highlighter(this, syntax, palette);
+      // const highlighter = new Highlighter(this, syntax, palette);
+      const highlighter = new Highlighter(this, syntax, palette, undefined, this.#override);
       this.#highlighters.push(highlighter);
 
       try {
@@ -1363,8 +1604,7 @@ class AMarkdown extends HTMLElement {
 
   /**
    * Process bold markup
-   * @param {string} line - The current line being processed.
-   * @param {Object} state - The current parsing state object.
+   * @param {string} text - The current line being processed.
    * @returns {string} - The processed text
    */
   #processBold(text) {
@@ -1375,8 +1615,7 @@ class AMarkdown extends HTMLElement {
 
   /**
    * Process checkboxes
-   * @param {string} line - The current line being processed.
-   * @param {Object} state - The current parsing state object.
+   * @param {string} text - The current line being processed.
    * @returns {string} - The processed text
    */
   #processCheckboxes(text) {
@@ -1388,8 +1627,18 @@ class AMarkdown extends HTMLElement {
   }
 
   /**
+   * Escapes backslash-escaped angle brackets (`\<` and `\>`) in prose.
+   * @param {string} line - The current line being processed.
+   * @returns {string} - The processed text
+   */
+  #processEscapedTags(line) {
+    if (this.#noescape) return line;
+    return line.replace(/\\([<>])/g, (_, ch) => (ch === '<' ? '&lt;' : '&gt;'));
+  }
+
+  /**
    * Parses and wraps header elements (H1 - H6).
-   * * @param {string} line - The current line being processed.
+   * @param {string} line - The current line being processed.
    * @param {Object} state - The current parsing state object.
    * @returns {boolean} - true if header present, false otherwise
    */
@@ -1437,7 +1686,7 @@ class AMarkdown extends HTMLElement {
     const match = line.match(AMarkdown.rex.inlineCode);
     if (!match) return line;
     line = this.#escapeHTML(line);
-    return line.replace(AMarkdown.rex.inlineCode, '<code part="code">$1</code>');
+    return line.replace(AMarkdown.rex.inlineCode, '<code part="code">$2</code>');
   }
 
   /**
@@ -1474,6 +1723,7 @@ class AMarkdown extends HTMLElement {
     if (state.inCodeBlock) return this.#escapeHTML(line);
     let html = line;
     html = this.#processInlineCode(html);
+    html = this.#processEscapedTags(html);
     html = this.#processCheckboxes(html, state);
     html = this.#processImages(html, state);
     html = this.#processLinks(html, state);
@@ -1530,11 +1780,61 @@ class AMarkdown extends HTMLElement {
   }
 
   /**
+   * Splits a Markdown table row into trimmed cell strings while respecting
+   * escaped pipes (`\|`) and pipes inside inline code spans.
+   * @param {string} line - The raw table row line.
+   * @returns {Array<string>} Array of cell strings.
+   */
+  #splitTableRow(line) {
+    let row = line.trim();
+    if (row.startsWith('|')) row = row.slice(1);
+    if (row.endsWith('|') && !row.endsWith('\\|')) row = row.slice(0, -1);
+
+    const cells = [];
+    let current = '';
+    let backtickRun = 0;
+
+    for (let i = 0; i < row.length; i++) {
+      const char = row[i];
+
+      if (char === '`') {
+        let run = 1;
+        while (row[i + run] === '`') run++;
+        current += row.slice(i, i + run);
+        i += run - 1;
+        if (backtickRun === 0) {
+          backtickRun = run;
+        } else if (backtickRun === run) {
+          backtickRun = 0;
+        }
+        continue;
+      }
+
+      if (backtickRun === 0 && char === '\\' && row[i + 1] === '|') {
+        current += '|';
+        i++;
+        continue;
+      }
+
+      if (backtickRun === 0 && char === '|') {
+        cells.push(current.trim());
+        current = '';
+        continue;
+      }
+
+      current += char;
+    }
+
+    cells.push(current.trim());
+    return cells;
+  }
+
+  /**
    * Opens and closes <ul> / <ol> elements to match indentation depth.
    * @param {Object} state - The current parsing state object.
    * @param {number} indent - The amount of indenting to perform.
    * @param {string} listType - ol or ul
-   * @returns {string} - The processed text
+   * @returns {void}
    */
   #syncListStack(state, indent, listType) {
     const stack = state.listStack;
@@ -1560,6 +1860,9 @@ class AMarkdown extends HTMLElement {
 
   get highlight() { return this.#highlight }
   set highlight(value) { this.toggleAttribute('highlight', value != null && value !== false); }
+
+  get override() { return this.#override }
+  set override(value) { this.toggleAttribute('override', value != null && value !== false); }
 
   get palette() { return this.#palette }
   set palette(value) {

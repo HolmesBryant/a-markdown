@@ -1,35 +1,24 @@
+/* @version 2.1 */
+
 :host {
+  /* Colors */
+  --blockquote-border: silver;
   --code-background: white;
+  --table-border: silver;
   --text-color: black;
+
+  /* Indentation, padding, and tab sizing */
+  --blockquote-indent: 1.5rem;
   --blockquote-pad: 1rem;
+  --code-pad: 1rem;
   --list-indent: 1.5rem;
-  --block-tab-size: 4;
+  --tab-size: 2;
 
   color: var(--text-color);
   display: block;
   overflow: auto;
-  tab-size: var(--block-tab-size);
-  white-space: wrap;
-}
-
-blockquote { white-space: pre-wrap }
-
-code {
-  background: var(--code-background);
-  padding: 0 5px;
-}
-
-ol, ul {
-  list-style-position: inside;
-  padding: 0;
-}
-
-ol ol, ul ul { margin-left: var(--list-indent) }
-
-pre {
-  background: var(--code-background);
-  overflow: auto;
-  padding: 0 0 var(--blockquote-pad) var(--blockquote-pad);
+  tab-size: var(--tab-size);
+  white-space: normal;
 }
 
 #container {
@@ -37,9 +26,47 @@ pre {
   padding: 0 1rem;
 }
 
+blockquote {
+  margin-left: var(--blockquote-indent);
+  padding-left: var(--blockquote-pad);
+  white-space: pre-wrap;
+}
+
+code {
+  background: var(--code-background);
+  padding: 0 5px;
+}
+
+pre {
+  background: var(--code-background);
+  overflow: auto;
+  padding: 5px;
+}
+
+ol, ul {
+  list-style-position: inside;
+  padding: 0;
+}
+
+ol ol, ol ul, ul ol, ul ul {
+  margin-left: var(--list-indent);
+}
+
+table {
+  border-collapse: collapse;
+  margin: 1rem 0;
+}
+
+th, td {
+  border: 1px solid var(--table-border);
+  padding: .25rem .5rem;
+}
+
 @media (prefers-color-scheme: dark) {
   :host {
-    --code-background: rgb(20,20,20);
+    --blockquote-border: linen;
+    --code-background: rgb(20, 20, 20);
+    --table-border: rgb(80, 80, 80);
     --text-color: white;
   }
 }

@@ -1,4 +1,8 @@
-/** @version 2 **/
+/**
+ * @version 6.4
+ * @author Holmes Bryant <Holmes Bryant <https://github.com/HolmesBryant>
+ * @license GPL-3.0
+**/
 
 :root {
 	--bg1-color: snow;
@@ -13,6 +17,7 @@
 	--min-width: 180px;
 	--pad: .5rem;
 	--gap:  .25rem;
+	--speed: .5s;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -35,10 +40,6 @@
 	.button,
 	button
 	{ padding: 1px; }
-
-	/* .flex > * {
-		min-width: 200px;
-	} */
 }
 
 body {
@@ -63,6 +64,7 @@ body {
 	code,
 	input,
 	select,
+	option,
 	textarea
 	{ background: var(--bg1-color); }
 
@@ -74,21 +76,22 @@ body {
   .bg2
   { background: var(--bg2-color) }
 
+  dialog,
 	button,
 	.button,
 	.card
 	{ background: var(--bg3-color) }
 
-	hr,
-	.button.primary,
-	button.primary
-	{ background: var(--accent-color); }
 
+	hr,
+	button.primary,
+	.button.primary,
   .button:hover,
   button:hover,
   summary:hover,
   details[open] > summary,
-  option:checked
+  input:checked,
+  option[selected]
   { background: var(--accent-color) }
 
   .button:active,
@@ -96,11 +99,36 @@ body {
   	background: initial;
   }
 
+  dialog::backdrop
+  { background: rgba(0, 0, 0, 0.5); }
+
+  @supports (appearance: base-select) {
+	  select,
+	  ::picker(select) {
+	    appearance: base-select;
+	  }
+
+	  select option:hover,
+	  select option:checked {
+	  	background-color: var(--accent-color);
+	  	color: var(--accent-text);
+	  }
+	}
+
+	@supports not (appearance: base-select) {
+	  select option:checked,
+	  select :focus option:checked,
+	  select option:hover {
+	    background: var(--accent-color) linear-gradient(0deg, var(--accent-color) 0%, var(--accent-color) 100%) !important;
+	    color: var(--accent-text) !important;
+	  }
+	}
+
 /**** Borders ****/
 	.button,
-	.nofrills,
 	button,
 	details,
+	dialog,
 	input,
 	select,
 	option,
@@ -120,6 +148,7 @@ body {
   button,
   .button,
   details,
+  dialog,
   input,
   section,
   select,
@@ -162,7 +191,9 @@ body {
 	button,
 	.button,
 	input,
+	dialog,
 	select,
+	option,
 	textarea
 	{ color: var(--text-color) }
 
@@ -170,23 +201,17 @@ body {
 	.button.primary
 	{ color: var(--accent-text); }
 
+	label,
 	button,
 	.button,
-	label
+	summary
 	{ font-weight: bold; }
-
-	summary {
-		font-size: x-large;
-		font-weight: bold;
-	}
 
 	code
 	{ font-family: courier, monospace; }
 
-	.nofrills {
-		font-size: 1rem;
-		font-weight: normal;
-	}
+	h1, h2, h3, h4, h5, h6
+	{ line-height: 1em; }
 
 /**** Cursor ****/
 	.button,
@@ -221,8 +246,8 @@ body {
 	.button:active
 	{ box-shadow: inset 2px 2px 5px black; }
 
-	aside
-	{ box-shadow: 0 2px 5px black; }
+	dialog
+	{ box-shadow: 5px 5px 10px black }
 
 /**** Caret ****/
 	[contenteditable]
@@ -236,38 +261,15 @@ body {
 	button
 	{ padding: .5rem; }
 
-	code
-	{ padding:  0 var(--pad); }
+	code { padding:  0 var(--pad); }
 
-	details
-	{ overflow: auto; }
+	div { align-items: center; }
 
-	details#readme[open] {
-		height: 100%;
-		max-height: 80vh;
+	header { margin-bottom: 1rem; }
+
+	hr {
+		height: 2px;
 	}
-
-	details[open] summary {
-		position: sticky;
-		top: 0;
-	}
-
-	details[open] > summary
-	{ margin-bottom: .5rem; }
-
-	div
-	{ align-items: center; }
-
-	h2
-	{ margin-left: 1rem; }
-
-	header {
-		min-height: 75px;
-		margin-bottom: 1rem;
-	}
-
-	hr
-	{ height: 2px; }
 
 	.button,
 	button,
@@ -284,13 +286,16 @@ body {
 	input[type="radio"],
 	input[type="checkbox"],
 	input[type="color"] {
+		box-sizing: border-box;
 		margin: 0;
 		min-width: var(--min);
 	}
 
 	input:not([type="color"]),
-	textarea
-	{ padding: var(--pad); }
+	textarea {
+		box-sizing: border-box;
+		padding: var(--pad);
+	}
 
 	label
 	{ display: inline-block; }
@@ -299,10 +304,9 @@ body {
 	{ margin-bottom: 1rem; }
 
 	option
-	{ padding: var(--pad); }
+	{ padding: calc(var(--pad) * .5); }
 
-	output
-	{
+	output {
 		align-items: center;
 		display: inline-flex;
 		font-family: "Courier New", ui-monospace;
@@ -341,6 +345,19 @@ body {
 	ul, ol
 	{ margin: 0; }
 
+	.a11y {
+	  position: absolute;
+	  width: 1px;
+	  height: 1px;
+	  padding: 0;
+	  margin: -1px;
+	  overflow: hidden;
+	  clip: rect(0, 0, 0, 0);
+	  clip-path: inset(50%);
+	  white-space: nowrap;
+	  border: 0;
+	}
+
 	.break {
 		white-space: normal;
 		word-break: break-word;
@@ -372,10 +389,65 @@ body {
 		top: 0;
 	}
 
+	.tag::before { content: "<" }
+	.tag::after { content:  ">" }
+
 	#instructions {
 		padding: 1rem;
 		white-space:pre-wrap;
 	}
+
+/**** DETAILS ****/
+
+@scope (details.smooth) {
+
+:scope {
+  --speed:  0.5s;
+  width: 100%;
+  font-family: inherit;
+}
+
+:scope > *:not(summary) {
+  display: flow-root;
+  min-block-size: 0;
+  overflow-y: clip;
+  padding: 0;
+  transition: padding var(--speed) ease-in-out;
+}
+
+:scope[open] > *:not(summary) { padding: .5rem; }
+
+summary {
+  cursor: pointer;
+  font-size: unset;
+  margin: 0 !important;
+  padding: .25rem;
+  }
+
+	@supports selector(::details-content) {
+	  :scope::details-content {
+	    display: grid;
+	    grid-template-rows: 0fr;
+	    opacity: 0;
+	    padding: 0;
+	    transition:
+	      content-visibility var(--speed) ease-in-out allow-discrete,
+	      grid-template-rows var(--speed) ease-in-out,
+	      opacity var(--speed) ease-in-out;
+	  }
+
+	  :scope[open]::details-content {
+	    grid-template-rows: 1fr;
+	    opacity: 1;
+	  }
+
+	  @media (prefers-reduced-motion: reduce) {
+	    :scope::details-content {
+	      transition: none;
+	    }
+	  }
+	}
+}
 
 /**** FLEX ****/
 
@@ -395,6 +467,9 @@ body {
 	.flex2
 	{ flex: 2 }
 
+	.flex3
+	{ flex: 3 }
+
 	.flex16
 	{ flex-basis: 15% }
 
@@ -412,6 +487,9 @@ body {
 
 	.flex100
 	{ width: 100%; }
+
+	.flex150
+	{ flex-basis: 150px; }
 
 	.flex240
 	{ flex-basis: 240px }
@@ -473,11 +551,14 @@ body {
 		align-items: stretch;
 	}
 
+	.flex.space-around
+	{ justify-content: space-around }
+
 	.flex.space-between
 	{ justify-content: space-between }
 
-	.flex.space-around
-	{ justify-content: space-around }
+	.flex.space-evenly
+	{ justify-content: space-evenly }
 
 	.flex.gap0
 	{ gap: 0 }

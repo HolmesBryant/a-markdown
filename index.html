@@ -39,104 +39,116 @@
 
 	<section class="flex stretch nowrap">
 		<a-bindgroup model="dom:#demo">
-			<!-- attributes -->
-			<a-menu
+			<details
 				open
-				show-icon=""
-				class="card">
-				<strong slot="label">Attributes</strong>
+				name="demo-menu"
+				class="smooth">
+			<summary>Attributes</summary>
+				<div>
+					<div class="flex column stretch gap4">
+						<label class="flex center">
+							<a-bind prop="highlight" elem-prop="checked">
+								<input type="checkbox" id="demo-highlight">
+							</a-bind>
+							highlight
+						</label>
 
-				<div class="flex column start">
-					<label for="demo-file">file</label>
+						<label class="flex column">
+							<span>file</span>
+							<a-bind prop="file">
+								<select name="demo-file">
+									<option value="">Inline Markdown</option>
+									<option>exampleA.md</option>
+									<option>exampleB.md</option>
+								</select>
+							</a-bind>
+						</label>
 
-					<a-bind prop="file">
-						<select id="demo-file">
-							<option value="">Inline Markdown</option>
-							<option>exampleA.md</option>
-							<option>exampleB.md</option>
-						</select>
-					</a-bind>
+						<label class="flex column">
+							palette
+							<a-bind prop="palette">
+								<select id="demo-palette">
+									<option>default</option>
+									<option>keyword:pink, tag:lime</option>
+									<option>custom-palette.json</option>
+								</select>
+							</a-bind>
+						</label>
+					</div>
 				</div>
+			</details>
 
-				<div class="flex start">
-					<a-bind prop="highlight" elem-prop="checked">
-						<input type="checkbox" id="demo-highlight">
-					</a-bind>
-					<label for="demo-highlight">highlight</label>
+			<details
+				name="demo-menu"
+				class="smooth">
+			<summary>Theme</summary>
+				<div>
+					<div class="flex column stretch gap4">
+				  	<label class="flex start">
+				  		<a-bind prop="--text-color">
+					  		<input type="color" name="txt-color">
+					  	</a-bind>
+				  		--text-color
+				  	</label>
+
+				  	<label class="flex start">
+				  		<a-bind prop="--code-background">
+					  		<input type="color" name="code-bg">
+					  	</a-bind>
+				  		--code-background
+				  	</label>
+
+				  	<label class="flex start">
+				  		<a-bind prop="--blockquote-border">
+					  		<input type="color" name="bq-border">
+					  	</a-bind>
+			  			--blockquote-border
+			  		</label>
+
+						<label class="flex start">
+							<a-bind prop="--table-border">
+			  				<input type="color" name="table-border">
+			  			</a-bind>
+							--table-border
+						</label>
+
+				  	<label class="flex column gap0">
+				  		--tab-size
+				  		<a-bind prop="--tab-size">
+					  		<input type="number" min="0" max="6" step="1" name="tab-size">
+				  		</a-bind>
+				  	</label>
+
+						<label class="flex column gap0">
+							--blockquote-indent
+							<a-bind prop="--blockquote-indent">
+			  				<input name="bq-indent">
+			  			</a-bind>
+						</label>
+
+						<label class="flex column gap0">
+							--blockquote-pad
+							<a-bind prop="--blockquote-pad">
+			  				<input name="bq-pad">
+			  			</a-bind>
+						</label>
+
+						<label class="flex column gap0">
+							--code-pad
+							<a-bind prop="--code-pad">
+			  				<input name="code-pad">
+			  			</a-bind>
+						</label>
+
+						<label class="flex column gap0">
+							--list-indent
+							<a-bind prop="--list-indent">
+			  				<input name="list-indent gap0">
+			  			</a-bind>
+						</label>
+					</div>
 				</div>
-
-				<div class="flex column start">
-					<label for="demo-palette">palette</label>
-
-					<a-bind prop="palette">
-						<select id="demo-palette">
-							<option>default</option>
-							<option>keyword:pink, tag:lime</option>
-							<option>custom-palette.json</option>
-						</select>
-					</a-bind>
-				</div>
-			</a-menu>
-
-			<a-menu
-				open
-				show-icon=""
-				class="card"
-				style="font-size:smaller">
-				<strong slot="label">Theme</strong>
-
-				<div class="flex start">
-					<a-bind prop="--code-background">
-						<a-color id="theme-code-background">
-						</a-color>
-					</a-bind>
-
-					<label for="theme-code-background">
-						--code-background
-					</label>
-				</div>
-
-				<div class="flex start">
-					<a-bind prop="--text-color">
-						<a-color id="theme-text-color">
-						</a-color>
-					</a-bind>
-
-					<label for="theme-text-color">
-					  --text-color
-					</label>
-				</div>
-
-				<div class="flex column start">
-					<label for="theme-block-pad">
-						--blockquote-pad
-					</label>
-
-					<a-bind prop="--blockquote-pad">
-						<input id="theme-block-pad">
-					</a-bind>
-				</div>
-
-				<div class="flex column start">
-					<label for="theme-block-tab-size">
-						--block-tab-size
-					</label>
-
-					<a-bind prop="--block-tab-size">
-						<input id="theme-block-tab-size">
-					</a-bind>
-				</div>
-
-				<div class="flex column start">
-					<label for="theme-list-indent">
-						--list-indent
-					</label>
-
-					<a-bind prop="--list-indent">
-						<input id="theme-list-indent">
-					</a-bind>
-				</div>
-			</a-menu>
+			</details>
 		</a-bindgroup>
 
 		<a-markdown
@@ -146,14 +158,14 @@
 			<textarea>
 				# Inline Markdown
 
-				This markdown text is nested inside a textarea (which is a child of `<a-markdown>`) to prevent the script from running.
+				This markdown text is nested inside a textarea (which is a child of `<a-markdown>`) to prevent HTML elements and scripts from being parsed.
 
 				`<script>alert('FOO!')</script>`
 
 				```html
 				<a-markdown>
 					&lt;textarea>
-						&lt;script>alert('FOO!')</script>
+						....
 					&lt;/textarea>
 				</a-markdown>
 				```
@@ -165,8 +177,14 @@
 				* List Item
 				* List Item
 					* Sub-Item
-					** Sub-sub Item
+						* Sub-sub Item
 				* List Item
+
+				---
+
+				| Heading A | Heading B | Heading C |
+				| :--------	| :-------: | --------:	|
+				| table cell| table cell| table cell|
 			</textarea>
 		</a-markdown>
 	</section>

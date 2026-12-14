@@ -1,8 +1,8 @@
 /**
- * @file src/Highlighter.js
+ * @file Highlighter.js
  * @author Holmes Bryant <https://github.com/HolmesBryant>
  * @license GPL-3.0
- * @version 2.5
+ * @version 2.6
  */
 
 import HTMLDefs from './syntax.html.js';
@@ -18,18 +18,33 @@ import PYTHONDefs from './syntax.python.js';
 const syntaxCache = new Map();
 
 /**
+ * Bundled syntax definitions keyed by lowercase language identifier.
+ * @type {Map<string, Object>}
+ */
+const bundledSyntaxes = new Map([
+  ['css', CSSDefs],
+  ['html', HTMLDefs],
+  ['javascript', JAVASCRIPTDefs],
+  ['js', JAVASCRIPTDefs],
+  ['php', PHPDefs],
+  ['py', PYTHONDefs],
+  ['python', PYTHONDefs],
+]);
+
+/**
  * Manages syntax highlighting using the CSS Custom Highlight API.
  * @class Highlighter
  */
 export default class Highlighter {
-  /** @private */ #syntax = null;
   /** @private */ #defs = {};
+  /** @private */ #element;
   /** @private */ #id;
+  /** @private */ #latestRequestId = 0;
+  /** @private */ #override = false;
   /** @private */ #palette;
   /** @private */ #style;
-  /** @private */ #element;
+  /** @private */ #syntax = null;
   /** @private */ #textNode;
-  /** @private */ #latestRequestId = 0;
 
   /**
    * Default regular expressions for syntax tokens.
@@ -74,12 +89,13 @@ export default class Highlighter {
    * @param {string} [id] - A unique identifier for the highlighter instance.
    * @throws {Error} If the passed element is not an HTMLElement.
    */
-  constructor(element, syntax, palette, id) {
+  constructor(element, syntax, palette, id, override) {
     if (!(element instanceof HTMLElement)) {
       throw new Error("Element passed to Highlighter must be an HTML element");
     }
     this.#element = element;
     this.#syntax = syntax;
+    this.#override = Boolean(override);
     this.setPalette(palette);
     this.#id = id || Math.random().toString(36).substring(2, 9);
 
@@ -257,54 +273,38 @@ export default class Highlighter {
   }
 
   /**
-   * Retrieves syntax definitions, loading them dynamically if necessary.
+   * Retrieves syntax definitions, loading them dynamically if a file path is given.
    *
    * @private
-   * @param {string|Object} syntax - The syntax identifier or definition object.
+   * @param {string|Object} syntax - The syntax identifier, file path, or definition object.
    * @returns {Promise<Object>} The syntax definition object.
    */
   async #getSyntaxDefs(syntax) {
     if (!syntax) return this.#defaultSyntaxDefs;
-
-    if (syntaxCache.has(syntax)) {
-      return syntaxCache.get(syntax);
-    }
 
     if (typeof syntax === "object") {
       syntaxCache.set("custom", syntax);
       return syntax;
     }
 
-    let def;
+    const key = syntax.trim();
 
-    switch (syntax) {
-      case 'css':
-        def = CSSDefs;
-        break;
-      case 'html':
-        def = HTMLDefs;
-        break;
-      case 'javascript':
-      case 'js':
-        def = JAVASCRIPTDefs;
-        break;
-      case 'php':
-        def = PHPDefs;
-        break;
-      case 'python':
-        def = PYTHONDefs;
-        break;
+    if (!this.#override) {
+      const bundled = bundledSyntaxes.get(key.toLowerCase());
+      if (bundled) return bundled;
     }
 
-    if (def) return def;
+    let url = key;
+    if (!/^(https?:|\.|\/)/.test(key)) url = `./syntax.${key}.js`;
 
-    let url = syntax;
-    if (!/^(http|\.|\/)/.test(syntax)) url = `./syntax.${syntax}.js`;
+    if (syntaxCache.has(url)) {
+      return syntaxCache.get(url);
+    }
 
     try {
       const module = await import(url);
       const defs = module.default;
-      syntaxCache.set(syntax, defs);
+      syntaxCache.set(url, defs);
       return defs;
     } catch (error) {
       console.warn(`Could not load syntax file: ${url}. Reverting to default.`, error);
