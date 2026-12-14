@@ -163,9 +163,9 @@ Supports three or more backticks (`` ``` ``) or tildes (`~~~`), with an optional
 **HTML Result:**
 
 ```html
-<pre part="pre"><code class="lang-js" part="pre code lang-js">
+<pre class="lang-html" part="pre lang-html">
 A block of code
-</code></pre>
+</pre>
 ```
 
 ---
